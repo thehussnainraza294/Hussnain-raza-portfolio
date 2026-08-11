@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Studio Backend · Hussnain Raza</title>
+<meta name="description" content="A production FastAPI backend for AI video generation, organised into clean routers and services — story, voice, image, and remix endpoints sitting on ">
+<style>
+  :root {
+    --navy-0: #060b1a;
+    --navy-1: #0a1428;
+    --navy-2: #0f1d38;
+    --navy-3: #16274a;
+    --line: #1e3157;
+    --line-soft: #16243f;
+    --blue: #3b82f6;
+    --blue-bright: #4f9cff;
+    --blue-glow: #2563eb;
+    --cyan: #38bdf8;
+    --text-0: #eef4ff;
+    --text-1: #b9c6e0;
+    --text-2: #7286a8;
+    --text-3: #4d5f80;
+    --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy-0);
+    color: var(--text-1);
+    font-family: var(--font-body);
+    line-height: 1.65;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.13), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 90% 20%, rgba(56, 189, 248, 0.06), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  ::selection { background: var(--blue-glow); color: #fff; }
+
+  a { color: inherit; text-decoration: none; }
+
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: lowercase;
+    color: var(--blue-bright);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .eyebrow::before {
+    content: "//";
+    color: var(--text-3);
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(6, 11, 26, 0.82);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .nav-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    color: var(--text-2);
+    display: flex;
+    gap: 9px;
+    align-items: center;
+  }
+  .logo::before {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    flex-shrink: 0;
+  }
+  .logo b { color: var(--text-0); font-weight: 600; }
+  .logo .slash { color: var(--text-3); }
+  .nav-links { display: flex; gap: 30px; align-items: center; }
+  .nav-links a {
+    font-size: 14px;
+    color: var(--text-2);
+    transition: color 0.18s;
+    font-weight: 450;
+  }
+  .nav-links a:hover { color: var(--text-0); }
+  .nav-cta {
+    padding: 9px 20px;
+    background: transparent;
+    color: var(--blue-bright) !important;
+    border: 1px solid var(--blue);
+    border-radius: 100px;
+    font-weight: 500;
+    font-size: 14px;
+    transition: background 0.18s, color 0.18s, transform 0.18s;
+  }
+  .nav-cta:hover { background: var(--blue-glow); color: #fff !important; transform: translateY(-1px); }
+  .nav-toggle { display: none; }
+
+  /* ===== HERO ===== */
+  header { padding: 90px 0 70px; }
+  .hero-tag {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--blue-bright);
+    letter-spacing: 0.04em;
+    margin-bottom: 26px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(46px, 8.4vw, 92px);
+    line-height: 0.98;
+    font-weight: 700;
+    color: var(--text-0);
+    letter-spacing: -0.03em;
+    margin-bottom: 26px;
+    max-width: 16ch;
+  }
+  h1 .accent {
+    background: linear-gradient(100deg, var(--blue-bright), var(--cyan));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+  }
+  .hero-sub {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--blue-bright);
+    letter-spacing: 0.01em;
+    max-width: 64ch;
+    margin-bottom: 22px;
+  }
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text-2);
+    max-width: 62ch;
+    margin-bottom: 40px;
+  }
+  .hero-desc b { color: var(--text-1); font-weight: 500; }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .stat {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    padding: 10px 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .stat .num {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-0);
+    line-height: 1;
+  }
+  .stat .num.blue { color: var(--cyan); }
+  .stat .lbl {
+    font-size: 13px;
+    color: var(--text-2);
+    letter-spacing: 0.01em;
+  }
+
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn-primary {
+    padding: 14px 28px;
+    background: var(--blue-glow);
+    color: #fff;
+    border-radius: 100px;
+    font-weight: 500;
+    font-size: 15px;
+    transition: background 0.18s, transform 0.18s, box-shadow 0.18s;
+    box-shadow: 0 0 0 rgba(37, 99, 235, 0);
+  }
+  .btn-primary:hover {
+    background: var(--blue-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(37, 99, 235, 0.35);
+  }
+  .btn-ghost {
+    padding: 14px 28px;
+    background: transparent;
+    color: var(--text-1);
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    font-weight: 500;
+    font-size: 15px;
+    transition: border-color 0.18s, color 0.18s, transform 0.18s;
+  }
+  .btn-ghost:hover { border-color: var(--blue); color: var(--text-0); transform: translateY(-2px); }
+
+  /* ===== SECTIONS ===== */
+  section { padding: 74px 0; position: relative; }
+  .section-head { margin-bottom: 48px; }
+  h2 {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 600;
+    color: var(--text-0);
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .section-head p {
+    font-size: 16px;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+
+  /* ===== STACK MARQUEE ===== */
+  .stack-band {
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--navy-1);
+    padding: 26px 0;
+    overflow: hidden;
+  }
+  .stack-row {
+    display: flex;
+    gap: 44px;
+    align-items: center;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--text-2);
+    animation: marquee 32s linear infinite;
+    width: max-content;
+  }
+  .stack-row span { display: flex; align-items: center; gap: 44px; }
+  .stack-row span::after { content: "◆"; color: var(--blue); font-size: 8px; }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ===== PROJECTS ===== */
+  .filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 38px;
+  }
+  .filter {
+    padding: 8px 16px;
+    background: var(--navy-1);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .filter:hover { color: var(--text-0); border-color: var(--blue); }
+  .filter.active { background: var(--blue-glow); border-color: var(--blue-glow); color: #fff; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 22px;
+  }
+  .card {
+    background: linear-gradient(160deg, var(--navy-2), var(--navy-1));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    transition: transform 0.22s, border-color 0.22s, box-shadow 0.22s;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: var(--blue);
+    box-shadow: 0 14px 44px rgba(4, 10, 26, 0.7);
+  }
+  .card-img {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+    line-height: 0;
+    aspect-ratio: 3 / 2;
+    background: #0c1730;
+  }
+  .card-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .card-img svg { display: block; width: 100%; height: 100%; }
+  .card-img::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 62%, rgba(10, 20, 40, 0.5));
+    pointer-events: none;
+  }
+  .card-body {
+    padding: 26px 28px 30px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+
+  .card-cat {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue-bright);
+    margin-bottom: 16px;
+  }
+  .card h3 {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--text-0);
+    line-height: 1.2;
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+  }
+  .card p {
+    font-size: 14.5px;
+    color: var(--text-2);
+    line-height: 1.6;
+    margin-bottom: 20px;
+    flex-grow: 1;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--navy-3);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--text-1);
+  }
+  .tag.hl { border-color: var(--blue); color: var(--blue-bright); }
+
+  /* ===== HOW I WORK ===== */
+  .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .step {
+    background: var(--navy-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+  }
+  .step-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--blue-bright);
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+  .step h4 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-0);
+    margin-bottom: 10px;
+  }
+  .step p { font-size: 14.5px; color: var(--text-2); line-height: 1.6; }
+
+  /* ===== SKILLS ===== */
+  .skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .skill-col {
+    background: var(--navy-1);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px;
+  }
+  .skill-col h4 {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--blue-bright);
+    letter-spacing: 0.04em;
+    margin-bottom: 18px;
+    text-transform: uppercase;
+  }
+  .skill-col ul { list-style: none; }
+  .skill-col li {
+    font-size: 14.5px;
+    color: var(--text-1);
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line-soft);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .skill-col li:last-child { border-bottom: none; }
+  .skill-col li::before { content: "▸"; color: var(--blue); font-size: 11px; }
+
+  /* ===== CTA ===== */
+  .cta-band {
+    background: linear-gradient(150deg, var(--navy-2), var(--navy-1));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 60px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-band::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 100% at 50% 0%, rgba(37, 99, 235, 0.16), transparent 70%);
+    pointer-events: none;
+  }
+  .cta-band h2 { position: relative; }
+  .cta-band p {
+    color: var(--text-2);
+    max-width: 54ch;
+    margin: 0 auto 32px;
+    position: relative;
+    font-size: 16px;
+  }
+  .cta-band .hero-btns { justify-content: center; position: relative; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    border-top: 1px solid var(--line-soft);
+    padding: 44px 0;
+    margin-top: 30px;
+  }
+  .foot-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+  .foot-inner .tag-line {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .foot-links { display: flex; gap: 24px; }
+  .foot-links a { font-size: 14px; color: var(--text-2); transition: color 0.18s; }
+  .foot-links a:hover { color: var(--blue-bright); }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.in { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 860px) {
+    .grid, .steps, .skill-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    header { padding: 60px 0 40px; }
+    section { padding: 54px 0; }
+    .cta-band { padding: 44px 24px; }
+    .foot-inner { flex-direction: column; text-align: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+
+  .detail-hero { padding: 70px 0 40px; }
+  .back-link { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); display:inline-flex; gap:8px; align-items:center; margin-bottom: 30px; transition: color .18s; }
+  .back-link:hover { color: var(--blue-bright); }
+  .detail-cat { font-family: var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color: var(--blue-bright); margin-bottom:16px; }
+  .detail-hero h1 { font-size: clamp(30px,4.6vw,50px); max-width: 20ch; margin-bottom: 20px; }
+  .detail-lede { font-size: 18px; color: var(--text-1); max-width: 66ch; margin-bottom: 28px; }
+  .detail-tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 8px; }
+  .hero-media { margin: 30px 0 10px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#0c1730; aspect-ratio: 3/2; max-height: 460px; }
+  .hero-media img { width:100%; height:100%; object-fit:cover; display:block; }
+  .hero-media svg { width:100%; height:100%; display:block; }
+  .detail-body { padding: 30px 0 20px; }
+  .detail-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 22px; margin: 10px 0 30px; }
+  .panel { background: var(--navy-1); border:1px solid var(--line); border-radius:14px; padding: 28px; }
+  .panel h3 { font-family: var(--font-display); font-size: 20px; font-weight:600; color: var(--text-0); margin-bottom: 14px; letter-spacing:-.01em; }
+  .panel p { font-size:15px; color: var(--text-1); margin-bottom: 12px; }
+  .panel p:last-child { margin-bottom:0; }
+  .flow-list { list-style:none; counter-reset: step; }
+  .flow-list li { position:relative; padding: 14px 0 14px 44px; border-bottom:1px solid var(--line-soft); font-size:15px; color: var(--text-1); }
+  .flow-list li:last-child { border-bottom:none; }
+  .flow-list li::before { counter-increment: step; content: counter(step); position:absolute; left:0; top:12px; width:28px; height:28px; border-radius:8px; background: var(--navy-3); border:1px solid var(--blue); color: var(--blue-bright); font-family:var(--font-mono); font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .flow-list li b { color: var(--text-0); font-weight:500; }
+  .feat-list { list-style:none; }
+  .feat-list li { position:relative; padding: 10px 0 10px 26px; font-size:15px; color: var(--text-1); border-bottom:1px solid var(--line-soft); }
+  .feat-list li:last-child { border-bottom:none; }
+  .feat-list li::before { content:"▸"; position:absolute; left:0; top:10px; color: var(--blue); font-size:12px; }
+  .full-panel { margin-bottom: 22px; }
+  .stack-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top: 6px; }
+  .next-prev { display:flex; justify-content:space-between; gap:16px; margin-top: 20px; flex-wrap:wrap; }
+  @media (max-width: 860px){ .detail-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a href="index.html#top" class="logo">HUSSNAIN RAZA <span class="slash">/</span> <b>AI ENGINEER</b></a>
+    <div class="nav-links">
+      <a href="index.html#work">Work</a>
+      <a href="experience.html">Experience</a>
+      <a href="index.html#skills">Stack</a>
+      <a href="https://www.upwork.com/freelancers/~01979a714b3621bec9" class="nav-cta" target="_blank" rel="noopener">Hire on Upwork →</a>
+    </div>
+  </div>
+</nav>
+<header class="detail-hero">
+  <div class="wrap">
+    <a href="index.html#work" class="back-link">← Back to all work</a>
+    <div class="detail-cat">Content · FastAPI Backend</div>
+    <h1>AI Video Studio Backend</h1>
+    <p class="detail-lede">A production FastAPI backend for AI video generation, organised into clean routers and services — story, voice, image, and remix endpoints sitting on top of a cinematic pipeline with dedicated animation, motion, background, and music services.</p>
+    <div class="detail-tags"><span class="tag hl">FastAPI</span><span class="tag hl">Python</span><span class="tag">Gemini</span><span class="tag">FFmpeg</span><span class="tag">Pydantic</span></div>
+    <div class="hero-media"><svg viewBox="0 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Project illustration"><defs>
+<linearGradient id="bg10" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#0c1730"/><stop offset="1" stop-color="#0a1526"/></linearGradient>
+<pattern id="dot10" width="20" height="20" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1" fill="#1a2c4e"/></pattern>
+</defs>
+<rect width="520" height="190" fill="url(#bg10)"/>
+<rect width="520" height="190" fill="url(#dot10)"/>
+<rect x="44" y="58" width="150" height="18" rx="4" fill="#12294e" stroke="#243d68" stroke-width="0.8"/><circle cx="56" cy="67" r="3" fill="#38bdf8"/><text x="66" y="70" font-family="monospace" font-size="9" fill="#7fa0d0">POST /story</text><rect x="44" y="82" width="150" height="18" rx="4" fill="#12294e" stroke="#243d68" stroke-width="0.8"/><circle cx="56" cy="91" r="3" fill="#38bdf8"/><text x="66" y="94" font-family="monospace" font-size="9" fill="#7fa0d0">POST /voice</text><rect x="44" y="106" width="150" height="18" rx="4" fill="#12294e" stroke="#243d68" stroke-width="0.8"/><circle cx="56" cy="115" r="3" fill="#38bdf8"/><text x="66" y="118" font-family="monospace" font-size="9" fill="#7fa0d0">POST /image</text><rect x="44" y="130" width="150" height="18" rx="4" fill="#12294e" stroke="#243d68" stroke-width="0.8"/><circle cx="56" cy="139" r="3" fill="#38bdf8"/><text x="66" y="142" font-family="monospace" font-size="9" fill="#7fa0d0">POST /remix</text>
+<text x="44" y="42" font-family="monospace" font-size="9" fill="#5f7bad">FastAPI routers</text>
+<rect x="300" y="62" width="84" height="34" rx="5" fill="#0f2044" stroke="#2f4f83" stroke-width="1"/><text x="342" y="83" font-family="monospace" font-size="8" fill="#8fb6ff" text-anchor="middle">cinematic</text><rect x="394" y="62" width="84" height="34" rx="5" fill="#0f2044" stroke="#2f4f83" stroke-width="1"/><text x="436" y="83" font-family="monospace" font-size="8" fill="#8fb6ff" text-anchor="middle">animation</text><rect x="300" y="106" width="84" height="34" rx="5" fill="#0f2044" stroke="#2f4f83" stroke-width="1"/><text x="342" y="127" font-family="monospace" font-size="8" fill="#8fb6ff" text-anchor="middle">motion</text><rect x="394" y="106" width="84" height="34" rx="5" fill="#0f2044" stroke="#2f4f83" stroke-width="1"/><text x="436" y="127" font-family="monospace" font-size="8" fill="#8fb6ff" text-anchor="middle">music</text>
+<text x="390" y="42" font-family="monospace" font-size="9" fill="#5f7bad">services</text>
+<path d="M196 100 L296 100" stroke="#3b82f6" stroke-width="1.3" marker-end="url(#a10)"/>
+<defs><marker id="a10" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#3b82f6" stroke-width="1.4"/></marker></defs>
+<text x="24" y="28" font-family="monospace" font-size="10" fill="#4f9cff" text-anchor="start" font-weight="400">// production API backend</text>
+</svg></div>
+  </div>
+</header>
+
+<section class="detail-body">
+  <div class="wrap">
+    <div class="panel full-panel">
+      <h3>The problem</h3>
+      <p>Most AI video scripts are one giant file that does everything and breaks when you touch it. This project is the opposite: a properly structured backend where each responsibility lives in its own service, endpoints are thin, and the heavy work sits behind a clean pipeline — the difference between a demo and something you can actually build a product on.</p>
+    </div>
+
+    <div class="detail-grid">
+      <div class="panel">
+        <h3>How it works</h3>
+        <ol class="flow-list">
+        <li><b>Thin routers.</b> Story, voice, image, remix, and create endpoints each do just request handling and validation, delegating the real work downward.</li>
+        <li><b>Service layer.</b> A cinematic pipeline coordinates dedicated services — animation, motion, background, music, image — each owning one concern.</li>
+        <li><b>Typed schemas.</b> Pydantic schemas define request and response shapes so the API contract is explicit.</li>
+        <li><b>Config and health.</b> Centralised config and health-check endpoints make the service deployable and observable.</li>
+        <li><b>Separation of concerns.</b> Routers, services, models, and config are cleanly separated so any one piece can change without breaking the rest.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>What makes it solid</h3>
+        <ul class="feat-list">
+        <li>Clean router / service / model / config separation.</li>
+        <li>Cinematic pipeline coordinating animation, motion, background, and music services.</li>
+        <li>Typed Pydantic schemas for an explicit API contract.</li>
+        <li>Health-check endpoints for observability.</li>
+        <li>Structured so new endpoints slot in without rewrites.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel full-panel">
+      <h3>Stack</h3>
+      <div class="stack-chips"><span class="tag hl">FastAPI</span><span class="tag hl">Python</span><span class="tag">Gemini</span><span class="tag">FFmpeg</span><span class="tag">Pydantic</span></div>
+    </div>
+
+    <div class="next-prev"><a href="finpulse-daily-brief.html" class="btn-ghost">← FinPulse AI Daily Brief</a><a href="gmail-lead-triage.html" class="btn-ghost">Gmail Lead Triage →</a></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <div class="eyebrow" style="justify-content:center;">let's build</div>
+      <h2>Need something like this?</h2>
+      <p>I design and ship automation, AI agents, and pipelines solo. Send me the details and I'll reply with a clear scope and timeline.</p>
+      <div class="hero-btns">
+        <a href="https://www.upwork.com/freelancers/~01979a714b3621bec9" class="btn-primary" target="_blank" rel="noopener">Message me on Upwork →</a>
+        <a href="index.html#work" class="btn-ghost">See more work →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="foot-inner">
+      <div class="tag-line">Hussnain Raza · AI Automation Engineer · Building systems that never sleep.</div>
+      <div class="foot-links">
+        <a href="https://www.upwork.com/freelancers/~01979a714b3621bec9" target="_blank" rel="noopener">Upwork</a>
+        <a href="https://github.com/thehussnainraza294" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/hussnain-raza-automation/" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
