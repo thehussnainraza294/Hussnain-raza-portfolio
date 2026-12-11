@@ -540,6 +540,8 @@
     .nav-links { display:none; position:absolute; left:0; right:0; top:100%; background:#0D0D0D; border-bottom:1px solid var(--line); flex-direction:column; align-items:stretch; gap:18px; padding:20px 28px 24px; text-align:center; }
     .nav-links.open { display:flex; }
   }
+  .photo { background: radial-gradient(circle at 50% 36%, #FF8C00 0%, #B84A00 30%, #3a1c10 55%, #12121F 80%); }
+  .photo::after { content:""; position:absolute; left:0; right:0; bottom:0; height:28%; background:linear-gradient(transparent, #0D0D0Dcc); pointer-events:none; }
 </style>
 </head>
 <body>
@@ -570,7 +572,7 @@
           <a href="#work" class="btn-ghost">View my work ↓</a>
         </div>
       </div>
-      <div class="photo">HR<img src="assets/photo.jpg" alt="Hussnain Raza" onerror="this.remove()"></div>
+      <div class="photo"><img src="assets/profile.webp" alt="Hussnain Raza"></div>
     </div>
     <div class="stats-row">
       <div><b>14+</b><span>systems built</span></div>
