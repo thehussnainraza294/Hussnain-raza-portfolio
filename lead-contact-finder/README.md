@@ -2,7 +2,18 @@
 
 Reads company websites from a Google Sheet, collects public contact details from each home page, adds a short AI summary and lead score, and saves the result to the sheet.
 
-**Status:** first version, not yet tested on live data.
+**Status:** tested and working.
+
+## What you get
+
+| Field | Meaning |
+|---|---|
+| `emails`, `phones`, `socials` | Public contact details found on the home page |
+| `summary` | One sentence about the business |
+| `score` | 0 to 100, how likely the business benefits from automation |
+| `status` | `ok`, `website_failed` or `ai_failed` |
+
+**Stack:** n8n, Google Sheets, HTTP Request, JavaScript, OpenRouter
 
 ## Flow
 
